@@ -1,0 +1,13 @@
+{
+  "events": [
+    {"id": "before", "kind": "inspect", "parents": ["c2"], "status": "read.after_one_commit"},
+    {"id": "c1", "kind": "inspect", "parents": [], "status": "read.initial"},
+    {"id": "c2", "kind": "transfer", "parents": [], "status": "commit.TIMEOUT"},
+    {"id": "c3", "kind": "transfer", "parents": ["c2"], "status": "cached.OK"},
+    {"id": "c4", "kind": "transfer", "parents": ["c2"], "status": "commit.OK.new_key"},
+    {"id": "c5", "kind": "inspect", "parents": ["c4"], "status": "read.after_two_commits"},
+    {"id": "cached", "kind": "transfer", "parents": ["c2"], "status": "cached.OK"},
+    {"id": "end", "kind": "snapshot", "parents": ["c4"], "status": "read.after_two_commits"},
+    {"id": "start", "kind": "snapshot", "parents": [], "status": "read.initial"}
+  ]
+}

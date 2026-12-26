@@ -37,7 +37,7 @@ class Command(unittest.TestCase):
     def test_version(self):
         p = self.invoke("--version")
         self.assertEqual((p.returncode, p.stdout.strip(), p.stderr),
-                         (0, "causal-trace-diff 0.1.0", ""))
+                         (0, "causal-trace-diff 0.1.1", ""))
 
     def test_equal(self):
         p = self.invoke(BEFORE, REORDERED, "--json")

@@ -8,6 +8,8 @@
 
 ## 在源码目录试用
 
+维护版本 **0.1.1** 加入库存案例，修复源码发行包（sdist）遗漏示例的问题。CLI 选项、退出码和 `causal-trace-diff/v1` 报告格式保持不变。请在仓库根目录或解压后的源码目录运行示例。wheel 只安装命令。
+
 ```sh
 python3 -Bm causal_trace_diff examples/before.json examples/reordered.json
 python3 -Bm causal_trace_diff examples/before.json examples/after.json --json
@@ -25,6 +27,10 @@ After (7 events)
 
 `rain` 的摘要和 `wind` 的状态都有变化。两者共同流向 `tile`。虽然 `tile` 的记录没变，后续 `atlas` 的状态也变了。排查时可以先检查两条并行分支。仅凭这些记录无法判定发布被暂缓的原因。
 
+## 同样返回 OK，库存却转移了两次
+
+[库存重试案例](examples/stateful/README.zh-CN.md)中，相同调用 ID 都返回 `OK`。沿用同一幂等键只提交一次，换键后却提交了两次。可直接离线比较随附的图，再按需重放固定版本的 Stateful Agent Lab 场景，观察缓存、独立读取和缺边对分析的影响。单独对比图无需下载其他仓库。
+
 ## 离线安装
 
 上面的模块命令只需要 Python。构建 wheel 时，构建环境需预先具备 pip、setuptools >=58 和 wheel。以下 Unix 命令不访问包索引。生成的 wheel 可以复制到另一台已有 Python 和 pip 的机器上安装。
@@ -32,7 +38,7 @@ After (7 events)
 ```sh
 python3 -m pip --isolated --disable-pip-version-check wheel --no-deps --no-index --no-build-isolation -w dist .
 python3 -m venv .venv
-.venv/bin/python -m pip --isolated --disable-pip-version-check install --no-index --no-deps dist/causal_trace_diff-0.1.0-py3-none-any.whl
+.venv/bin/python -m pip --isolated --disable-pip-version-check install --no-index --no-deps dist/causal_trace_diff-0.1.1-py3-none-any.whl
 .venv/bin/causal-trace-diff --version
 .venv/bin/causal-trace-diff examples/before.json examples/reordered.json
 ```
@@ -98,5 +104,17 @@ python3 -Bm unittest discover -s tests -v
 ```
 
 测试穷举三个标签子集上的所有 DAG 组合、四个标签上的所有无自环有向图及其中无环图的每种变化集合。独立算法逐点反向查找祖先，另有固定种子随机置换、10,000 节点长链和非法输入测试。第二条命令从源码目录外运行已安装的可执行文件。GitHub Actions 配置覆盖 Python 3.11 和 3.13。
+
+### 核验发行包
+
+构建环境需要预装 pip、setuptools 和 wheel。CI 会先按照 [tools/build-requirements.txt](tools/build-requirements.txt) 安装固定版本的构建依赖，并检出[固定版本的模拟器](examples/stateful/README.zh-CN.md)，再运行离线检查。
+
+```sh
+python3 -BS tools/check_dist.py
+# 如需完整重放，改用下面的命令，并传入本地模拟器目录。
+python3 -BS tools/check_dist.py --stateful /path/to/stateful-agent-lab
+```
+
+脚本会临时构建 sdist，检查缺失和意外文件，在解压目录运行测试，再从中构建 wheel 并在新虚拟环境安装。安装后的 CLI 会在仓库外接受验证。不提供 `--stateful` 时仍会对比随附的库存图，并明确提示跳过外部重放。新增源码、示例、测试或复验工具时，请同时核对 `MANIFEST.in` 和检查脚本内的 `REQUIRED`，仅列入准备公开的文件。
 
 [MIT 许可证](LICENSE)

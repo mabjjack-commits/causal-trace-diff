@@ -30,3 +30,14 @@ jobs:
           rc=0
           python -Bm causal_trace_diff examples/before.json examples/cycle.json --json || rc=$?
           test "$rc" = 2
+      - name: Prepare pinned build tools
+        run: 'python -Im pip --isolated --disable-pip-version-check install --only-binary=:all: --require-hashes -r tools/build-requirements.txt'
+      - name: Fetch fixed synthetic simulator for the source package replay
+        uses: actions/checkout@v5
+        with:
+          repository: mabjjack-commits/stateful-agent-lab
+          ref: 705e3170616bde00f1fa439f397b41c2d79a488f
+          path: .local/stateful
+          persist-credentials: false
+      - name: Verify source archive, wheel install and real offline replay
+        run: python -BS tools/check_dist.py --stateful .local/stateful

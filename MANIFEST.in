@@ -1,0 +1,14 @@
+# Do not ship scratch modules, private traces or unrelated fixture files.
+global-exclude *
+include LICENSE README.md README.zh-CN.md MANIFEST.in pyproject.toml setup.cfg
+include causal_trace_diff/__init__.py causal_trace_diff/__main__.py
+include causal_trace_diff/cli.py causal_trace_diff/compare.py causal_trace_diff/trace.py
+include examples/before.json examples/after.json examples/reordered.json examples/cycle.json
+include examples/reversed-before.json examples/reversed-after.json
+include examples/stateful/README.md examples/stateful/README.zh-CN.md
+include examples/stateful/control.json examples/stateful/changed.json
+include examples/stateful/full.json examples/stateful/focus.json
+include examples/stateful/replay.py examples/stateful/stock_bridge.py
+include tests/test_cli.py tests/test_graphs.py tests/test_validation.py
+include tests/test_stateful.py tests/test_distribution.py
+include tools/check_dist.py tools/build-requirements.txt
