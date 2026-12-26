@@ -1,0 +1,4 @@
+{"events":[
+  {"id":"key","kind":"draw","parents":[]},
+  {"id":"label","kind":"draw","parents":["key"]}
+]}

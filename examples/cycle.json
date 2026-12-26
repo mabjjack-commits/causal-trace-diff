@@ -1,0 +1,4 @@
+{"events":[
+  {"id":"rain","kind":"aggregate","parents":["tile"]},
+  {"id":"tile","kind":"render","parents":["rain"]}
+]}

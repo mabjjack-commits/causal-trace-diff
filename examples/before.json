@@ -1,0 +1,11 @@
+{
+  "events": [
+    {"id": "ingest", "kind": "read", "parents": []},
+    {"id": "rain", "kind": "aggregate", "parents": ["ingest"], "digest": "sample:R1"},
+    {"id": "wind", "kind": "aggregate", "parents": ["ingest"], "status": "ready"},
+    {"id": "legend", "kind": "draw", "parents": []},
+    {"id": "tile", "kind": "render", "parents": ["rain", "wind", "legend"]},
+    {"id": "atlas", "kind": "publish", "parents": ["tile"], "status": "ready"},
+    {"id": "receipt", "kind": "write", "parents": ["atlas"]}
+  ]
+}
