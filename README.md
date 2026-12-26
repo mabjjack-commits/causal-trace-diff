@@ -8,6 +8,8 @@ Compare two local JSON files by stable event ID. The CLI reads explicit edges on
 
 ## Try it from the source directory
 
+Maintenance release **0.1.1** includes the stock exercise and fixes missing examples in the source distribution (sdist). The CLI options, exit codes and `causal-trace-diff/v1` report format are unchanged. Run the examples from a checkout or unpacked sdist. The wheel installs the command only.
+
 ```sh
 python3 -Bm causal_trace_diff examples/before.json examples/reordered.json
 python3 -Bm causal_trace_diff examples/before.json examples/after.json --json
@@ -25,6 +27,10 @@ After (7 events)
 
 `rain` has a different digest and `wind` a different status. The two feed `tile`. Although its record is unchanged, `tile` carries both dependencies to `atlas`, whose status also changed. Check the two aggregates first. This evidence alone cannot explain why publication was held.
 
+## A retry that committed twice
+
+In the [offline stock exercise](examples/stateful/README.md), both calls at the same ID return `OK`. Reusing a key yields one commit. Changing it yields two. Compare the bundled graphs, then replay the fixed Stateful Agent Lab scenario to see how cached results, independent reads and missing dependencies affect attribution. No external checkout is needed for the graph comparison.
+
 ## Install offline
 
 The module command above needs only Python. To build a wheel, use a build environment that already has pip, setuptools >=58 and wheel. The following Unix commands use no index. The wheel can also be copied to a separate machine with Python and pip.
@@ -32,7 +38,7 @@ The module command above needs only Python. To build a wheel, use a build enviro
 ```sh
 python3 -m pip --isolated --disable-pip-version-check wheel --no-deps --no-index --no-build-isolation -w dist .
 python3 -m venv .venv
-.venv/bin/python -m pip --isolated --disable-pip-version-check install --no-index --no-deps dist/causal_trace_diff-0.1.0-py3-none-any.whl
+.venv/bin/python -m pip --isolated --disable-pip-version-check install --no-index --no-deps dist/causal_trace_diff-0.1.1-py3-none-any.whl
 .venv/bin/causal-trace-diff --version
 .venv/bin/causal-trace-diff examples/before.json examples/reordered.json
 ```
@@ -98,5 +104,17 @@ python3 -Bm unittest discover -s tests -v
 ```
 
 The suite checks every pair of DAGs on subsets of three labels, all loop-free directed graphs on four labels and every change mask on the acyclic ones. Independent backward walks check reachability. Seeded random permutations, a 10,000-node chain and invalid input cases exercise ordering and limits. The second command tests the installed executable outside the source directory. GitHub Actions is configured for Python 3.11 and 3.13.
+
+### Check the release artifacts
+
+Use a build environment with pip, setuptools and wheel. CI installs the exact build dependencies in [tools/build-requirements.txt](tools/build-requirements.txt) and checks out the [pinned simulator](examples/stateful/README.md) before running this offline check.
+
+```sh
+python3 -BS tools/check_dist.py
+# For the full replay, supply the local simulator directory instead.
+python3 -BS tools/check_dist.py --stateful /path/to/stateful-agent-lab
+```
+
+The checker builds a temporary sdist, rejects missing or unexpected members, runs the tests inside the extracted package, then builds and installs its wheel into a new virtual environment. It exercises the installed CLI outside the checkout. Without `--stateful` it still compares the bundled stock graphs and explicitly skips the external replay. When adding source, examples, tests or verification tools, review both `MANIFEST.in` and `REQUIRED` in the checker. Only list intended public files.
 
 [MIT license](LICENSE)
