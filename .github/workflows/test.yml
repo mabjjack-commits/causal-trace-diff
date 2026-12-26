@@ -1,0 +1,32 @@
+name: Trace checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run graph oracles and CLI tests
+        run: python -B -m unittest discover -s tests -v
+      - name: Check both nonzero outcomes and order invariance
+        shell: bash
+        run: |
+          set -eu
+          python -Bm causal_trace_diff examples/before.json examples/reordered.json --json
+          rc=0
+          python -Bm causal_trace_diff examples/before.json examples/after.json || rc=$?
+          test "$rc" = 1
+          rc=0
+          python -Bm causal_trace_diff examples/before.json examples/cycle.json --json || rc=$?
+          test "$rc" = 2
