@@ -1,0 +1,6 @@
+{
+  "events": [
+    {"id": "c2", "kind": "transfer", "parents": [], "status": "commit.TIMEOUT"},
+    {"id": "c4", "kind": "transfer", "parents": ["c2"], "status": "commit.OK.new_key"}
+  ]
+}
