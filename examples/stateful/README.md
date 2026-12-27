@@ -29,7 +29,7 @@ On the changed side, `first = [c4]` and `possible_descendants = [c5, end]`. On t
 
 ## Reproduce with both real CLIs
 
-The graph CLI at [c61aff0](https://github.com/mabjjack-commits/causal-trace-diff/tree/c61aff0947966362f183c36eb4c7440d0ff12bd9) is unchanged. Use the checkout containing **this example** for the scripts. A wheel alone does not contain the examples.
+The graph comparisons below behave as they did at [c61aff0](https://github.com/mabjjack-commits/causal-trace-diff/tree/c61aff0947966362f183c36eb4c7440d0ff12bd9). Use the checkout containing **this example** for the scripts. A wheel alone does not contain the examples.
 
 One optional network step obtains the [fixed simulator](https://github.com/mabjjack-commits/stateful-agent-lab/tree/705e3170616bde00f1fa439f397b41c2d79a488f). Use a new local directory or supply an existing exact checkout.
 

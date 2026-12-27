@@ -29,7 +29,7 @@ python3 -BS -m causal_trace_diff "$d/changed.json" "$d/focus.json" --json
 
 ## 用两个真实 CLI 复现
 
-原有图对比 CLI 与 [c61aff0](https://github.com/mabjjack-commits/causal-trace-diff/tree/c61aff0947966362f183c36eb4c7440d0ff12bd9) 一致。脚本需要包含**本案例**的源码目录，单独安装 wheel 不含示例。
+下文所用图对比命令的行为与 [c61aff0](https://github.com/mabjjack-commits/causal-trace-diff/tree/c61aff0947966362f183c36eb4c7440d0ff12bd9) 一致。脚本需要包含**本案例**的源码目录，单独安装 wheel 不含示例。
 
 下面的可选联网步骤将[固定版本的模拟器](https://github.com/mabjjack-commits/stateful-agent-lab/tree/705e3170616bde00f1fa439f397b41c2d79a488f) 下载到新目录。已有该版本时可直接使用本地路径。
 
