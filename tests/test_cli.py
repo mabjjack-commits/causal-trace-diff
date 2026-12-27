@@ -37,7 +37,35 @@ class Command(unittest.TestCase):
     def test_version(self):
         p = self.invoke("--version")
         self.assertEqual((p.returncode, p.stdout.strip(), p.stderr),
-                         (0, "causal-trace-diff 0.2.0", ""))
+                         (0, "causal-trace-diff 0.2.1", ""))
+
+    def test_required_alias_on_projected_otlp_spans(self):
+        demo = ROOT / "examples/otlp"
+
+        def project(side):
+            result = subprocess.run(
+                [sys.executable, "-IB", demo / "project.py", demo / (side + ".json"),
+                 demo / (side + "-select.json")],
+                cwd=self.scratch, capture_output=True, check=True, timeout=10)
+            target = self.scratch / side
+            target.write_bytes(result.stdout)
+            return target
+
+        a, b = project("before"), project("after")
+        flags = ("--require-event", "step-4", "--json")
+        checked = self.invoke(a, b, *flags)
+        self.assertEqual((checked.returncode, checked.stderr), (1, ""))
+        self.assertEqual(checked.stdout, self.invoke(a, b, "--json").stdout)
+        # Losing the same leaf in both graphs would otherwise look equal.
+        graph = json.loads(a.read_bytes())
+        graph["events"] = [e for e in graph["events"] if e["id"] != "step-4"]
+        self.file.write_text(json.dumps(graph), encoding="ascii")
+        self.assertEqual(self.invoke(self.file, self.file).returncode, 0)
+        for left, side in ((a, "after"), (self.file, "before")):
+            missing = self.invoke(left, self.file, *flags)
+            self.assertEqual((missing.returncode, missing.stdout), (2, ""))
+            error = json.loads(missing.stderr)["error"]
+            self.assertEqual((error["side"], error["code"]), (side, "missing_event"))
 
     def test_equal(self):
         p = self.invoke(BEFORE, REORDERED, "--json")
