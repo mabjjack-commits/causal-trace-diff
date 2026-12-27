@@ -8,7 +8,7 @@ Compare two local JSON files by stable event ID. The CLI reads explicit edges on
 
 ## Try it from the source directory
 
-Version **0.2.0** adds an optional check for required event IDs. Existing comparisons keep their exit codes and `causal-trace-diff/v1` report format. Run the examples from a checkout or unpacked source distribution (sdist). The wheel installs the command only.
+Version **0.2.1** adds an offline OTLP/JSON example alongside the optional required-event check. Existing comparisons keep their exit codes and `causal-trace-diff/v1` report format. Run the examples from a checkout or unpacked source distribution (sdist). The wheel installs the command only.
 
 ```sh
 python3 -Bm causal_trace_diff examples/before.json examples/reordered.json
@@ -30,6 +30,10 @@ After (7 events)
 ## A retry that committed twice
 
 In the [offline stock exercise](examples/stateful/README.md), both calls at the same ID return `OK`. Reusing a key yields one commit. Changing it yields two. Compare the bundled graphs, then replay the fixed Stateful Agent Lab scenario to see how cached results, independent reads and missing dependencies affect attribution. No external checkout is needed for the graph comparison.
+
+## Compare two OTLP/JSON exports
+
+The [synthetic span exercise](examples/otlp/README.md) uses an explicit alias map for each run. Only recorded parent IDs define edges. The example rejects missing parents and unsupported links. Use `--require-event step-4` on the projected files if the store step must be present in both runs. The mapping needs independent verification. A changed parent alone cannot explain a failure.
 
 ## When both traces miss the same step
 
@@ -53,7 +57,7 @@ The module command above needs only Python. To build a wheel, use a build enviro
 ```sh
 python3 -m pip --isolated --disable-pip-version-check wheel --no-deps --no-index --no-build-isolation -w dist .
 python3 -m venv .venv
-.venv/bin/python -m pip --isolated --disable-pip-version-check install --no-index --no-deps dist/causal_trace_diff-0.2.0-py3-none-any.whl
+.venv/bin/python -m pip --isolated --disable-pip-version-check install --no-index --no-deps dist/causal_trace_diff-0.2.1-py3-none-any.whl
 .venv/bin/causal-trace-diff --version
 .venv/bin/causal-trace-diff examples/before.json examples/reordered.json
 ```
