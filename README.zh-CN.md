@@ -8,7 +8,7 @@
 
 ## 在源码目录试用
 
-维护版本 **0.1.1** 加入库存案例，修复源码发行包（sdist）遗漏示例的问题。CLI 选项、退出码和 `causal-trace-diff/v1` 报告格式保持不变。请在仓库根目录或解压后的源码目录运行示例。wheel 只安装命令。
+**0.2.0** 新增可选的事件存在性检查。原有对比的退出码和 `causal-trace-diff/v1` 报告格式保持不变。请在仓库根目录或解压后的源码目录运行示例。wheel 只安装命令。
 
 ```sh
 python3 -Bm causal_trace_diff examples/before.json examples/reordered.json
@@ -31,6 +31,21 @@ After (7 events)
 
 [库存重试案例](examples/stateful/README.zh-CN.md)中，相同调用 ID 都返回 `OK`。沿用同一幂等键只提交一次，换键后却提交了两次。可直接离线比较随附的图，再按需重放固定版本的 Stateful Agent Lab 场景，观察缓存、独立读取和缺边对分析的影响。单独对比图无需下载其他仓库。
 
+## 两份轨迹都漏掉同一步怎么办
+
+如果两次采集都在写回执前中断，记录的事件可以完全相同。退出 0 只表示已有记录一致。CI 如果需要确认某一步确实留下了记录，可以在命令行指定它的稳定 ID。
+
+```sh
+python3 -Bm causal_trace_diff examples/before.json examples/reordered.json --require-event wind --require-event receipt
+python3 -Bm causal_trace_diff examples/stateful/full.json examples/stateful/focus.json --require-event end --json
+```
+
+第一条退出 0。第二条退出 2，标准错误中标明 `after` 侧的 `missing_event`，标准输出为空。聚焦缩减有意去掉了 `end`，不要求该事件时，两份图可以正常比较并退出 1。即使拿两份相同的聚焦缩减结果对比，只要要求 `end`，也会在 `before` 侧报缺失。
+
+- 可以多次指定 `--require-event ID`，最多 10,000 个不同的 ID，实际还受操作系统命令行长度限制。ID 区分大小写，两侧都必须包含全部指定事件。重复或非法 ID 属于用法错误。
+- 先检查基线，再检查候选。每一侧先验证图，再检查指定 ID，遇到错误即停止。如果同侧缺少多个 ID，在 `$.events` 处报告 ASCII 字典序最小的缺失 ID。检查通过时，报告和普通对比完全一致。
+- 请根据独立于待测轨迹的要求选择 ID。缺少记录无法区分步骤未执行和采集遗漏。存在记录也不能证明步骤成功或采集完整。例如，两侧同时漏掉某个并行分支及其相关边时，只检查回执 `receipt` 仍可能通过。
+
 ## 离线安装
 
 上面的模块命令只需要 Python。构建 wheel 时，构建环境需预先具备 pip、setuptools >=58 和 wheel。以下 Unix 命令不访问包索引。生成的 wheel 可以复制到另一台已有 Python 和 pip 的机器上安装。
@@ -38,7 +53,7 @@ After (7 events)
 ```sh
 python3 -m pip --isolated --disable-pip-version-check wheel --no-deps --no-index --no-build-isolation -w dist .
 python3 -m venv .venv
-.venv/bin/python -m pip --isolated --disable-pip-version-check install --no-index --no-deps dist/causal_trace_diff-0.1.1-py3-none-any.whl
+.venv/bin/python -m pip --isolated --disable-pip-version-check install --no-index --no-deps dist/causal_trace_diff-0.2.0-py3-none-any.whl
 .venv/bin/causal-trace-diff --version
 .venv/bin/causal-trace-diff examples/before.json examples/reordered.json
 ```
@@ -68,13 +83,13 @@ ID、类型和状态必须完整匹配 `[A-Za-z0-9][A-Za-z0-9_.:/-]{0,95}`。拒
 
 ## 解读输出
 
-`causal-trace-diff BEFORE AFTER [--json]` 按 ID 比较事件。事件、对象字段和父列表的顺序不影响结果。即使某条直接依赖没有改变可达性，它的增删依然算变化。所有 ID 列表按 ASCII 字典序输出。
+`causal-trace-diff BEFORE AFTER [--json] [--require-event ID]...` 按 ID 比较事件。事件、对象字段和父列表的顺序不影响结果。即使某条直接依赖没有改变可达性，它的增删依然算变化。所有 ID 列表按 ASCII 字典序输出。
 
 | 退出码 | 标准输出 | 标准错误 |
 | --- | --- | --- |
 | 0 | 记录的字段与依赖相同 | 空 |
 | 1 | 至少有一处直接变化 | 空 |
-| 2 | 空 | 输入或用法错误 |
+| 2 | 空 | 输入错误、缺少指定事件或用法错误 |
 
 `--json` 输出一个带有 `format: causal-trace-diff/v1` 的报告对象。`different` 表示是否有变化，`shared_ids` 是两侧共有 ID 的数量。`added` 和 `removed` 列出新增和移除的 ID。`modified` 中每条记录包含 `id` 和发生变化的 `fields`。标量变化使用 `before` 和 `after` 表示，缺失字段在输出中记为 null。父列表变化用 `added` 和 `removed` 列出父 ID。`warnings` 提供警告。无效文件的错误示例为 `{"error":{"side":"after","code":"cycle","path":"$","message":"..."}}`。命令用法错误始终以 argparse 文本输出。
 

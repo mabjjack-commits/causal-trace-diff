@@ -37,7 +37,7 @@ class Command(unittest.TestCase):
     def test_version(self):
         p = self.invoke("--version")
         self.assertEqual((p.returncode, p.stdout.strip(), p.stderr),
-                         (0, "causal-trace-diff 0.1.1", ""))
+                         (0, "causal-trace-diff 0.2.0", ""))
 
     def test_equal(self):
         p = self.invoke(BEFORE, REORDERED, "--json")
@@ -76,6 +76,78 @@ class Command(unittest.TestCase):
         p = self.invoke(CYCLE, AFTER)
         self.assertEqual((p.returncode, p.stdout), (2, ""))
         self.assertIn("before $ [cycle]", p.stderr)
+
+    def test_equal_prefixes_can_both_lack_the_expected_receipt(self):
+        rows = json.loads(BEFORE.read_bytes())["events"]
+        rows = [row for row in rows if row["id"] != "receipt"]
+        other = self.scratch / "other.json"
+        for prefix in (rows, []):
+            self.file.write_text(json.dumps({"events": prefix}))
+            other.write_text(json.dumps({"events": prefix[::-1]}))
+            p = self.invoke(self.file, other, "--json")
+            self.assertEqual((p.returncode, p.stderr), (0, ""))
+            self.assertFalse(json.loads(p.stdout)["different"])
+            p = self.invoke(self.file, other, "--json", "--require-event", "receipt")
+            self.assertEqual((p.returncode, p.stdout), (2, ""))
+            self.assertEqual(json.loads(p.stderr), {"error": {
+                "code": "missing_event", "side": "before", "path": "$.events",
+                "message": "required event absent: receipt",
+            }})
+
+    def test_missing_optional_branch_and_lost_parent_are_distinct(self):
+        rows = json.loads(BEFORE.read_bytes())["events"]
+        rows = [row for row in rows if row["id"] != "wind"]
+        self.file.write_text(json.dumps({"events": rows}))
+        flags = ["--require-event", "receipt", "--require-event=wind"]
+        p = self.invoke(BEFORE, self.file, "--json", *flags)
+        self.assertEqual((p.returncode, p.stdout), (2, ""))
+        self.assertEqual(json.loads(p.stderr)["error"]["code"], "unknown_parent")
+        for row in rows:
+            if "wind" in row["parents"]:
+                row["parents"].remove("wind")
+        self.file.write_text(json.dumps({"events": rows}))
+        p = self.invoke(BEFORE, self.file, "--json", "--require-event=receipt")
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(json.loads(p.stdout)["removed"], ["wind"])
+        p = self.invoke(BEFORE, self.file, *flags)
+        self.assertEqual((p.returncode, p.stdout), (2, ""))
+        self.assertIn("after $.events [missing_event] required event absent: wind", p.stderr)
+
+    def test_required_ids_do_not_change_reports_or_imply_success(self):
+        for other, rc in [(REORDERED, 0), (AFTER, 1)]:
+            for style in ([], ["--json"]):
+                old = self.invoke(BEFORE, other, *style)
+                p = self.invoke("--require-event", "atlas", BEFORE, other, *style,
+                                "--require-event=wind", "--require-event", "rain")
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (rc, old.stdout, ""))
+                if rc == 1 and style:
+                    self.assertEqual(json.loads(p.stdout)["after"]["first"], ["rain", "wind"])
+
+    def test_required_ids_are_literal_and_order_independent(self):
+        name = "A/:" + "9" * 93
+        self.file.write_text(json.dumps({"events": [
+            {"id": name, "parents": [], "kind": "op", "status": "failed"}]}))
+        p = self.invoke(self.file, self.file, "--require-event", name)
+        self.assertEqual(p.returncode, 0)
+        a = self.invoke("--require-event", "z", "--require-event", name.lower(),
+                        self.file, self.file, "--json")
+        b = self.invoke(self.file, self.file, "--json", "--require-event", name.lower(),
+                        "--require-event", "z", seed=98)
+        for proc in (a, b):
+            self.assertEqual((proc.returncode, proc.stdout), (2, ""))
+            self.assertEqual(json.loads(proc.stderr)["error"]["message"],
+                             "required event absent: " + name.lower())
+        self.assertEqual(a.stderr, b.stderr)
+
+    def test_invalid_requirement_is_usage_error_before_reading(self):
+        for flags in (["--require-event"], ["--require-event="],
+                      ["--require-event", "x" * 97], ["--require-event", "bad id"],
+                      ["--require-event=x", "--require-event", "x"], ["--require=x"]):
+            with self.subTest(flags=flags):
+                p = self.invoke(self.file, AFTER, "--json", *flags)
+                self.assertEqual((p.returncode, p.stdout), (2, ""))
+                self.assertIn("usage:", p.stderr)
+                self.assertNotIn("Traceback", p.stderr)
 
     def test_no_output_option_and_no_abbreviations(self):
         self.file.write_text("unchanged")
