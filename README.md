@@ -8,7 +8,7 @@ Compare two local JSON files by stable event ID. The CLI reads explicit edges on
 
 ## Try it from the source directory
 
-Maintenance release **0.1.1** includes the stock exercise and fixes missing examples in the source distribution (sdist). The CLI options, exit codes and `causal-trace-diff/v1` report format are unchanged. Run the examples from a checkout or unpacked sdist. The wheel installs the command only.
+Version **0.2.0** adds an optional check for required event IDs. Existing comparisons keep their exit codes and `causal-trace-diff/v1` report format. Run the examples from a checkout or unpacked source distribution (sdist). The wheel installs the command only.
 
 ```sh
 python3 -Bm causal_trace_diff examples/before.json examples/reordered.json
@@ -31,6 +31,21 @@ After (7 events)
 
 In the [offline stock exercise](examples/stateful/README.md), both calls at the same ID return `OK`. Reusing a key yields one commit. Changing it yields two. Compare the bundled graphs, then replay the fixed Stateful Agent Lab scenario to see how cached results, independent reads and missing dependencies affect attribution. No external checkout is needed for the graph comparison.
 
+## When both traces miss the same step
+
+If both collectors stop before writing a receipt, their event lists can match exactly. Exit 0 means the records agree. To make the presence of a known step a prerequisite in CI, name its stable ID on the command line.
+
+```sh
+python3 -Bm causal_trace_diff examples/before.json examples/reordered.json --require-event wind --require-event receipt
+python3 -Bm causal_trace_diff examples/stateful/full.json examples/stateful/focus.json --require-event end --json
+```
+
+The first command exits 0. The second exits 2 with `missing_event` on the `after` side and empty stdout. The focused reduction deliberately omits `end`. Without the requirement it is a valid comparison and exits 1. Even comparing two copies of the focused reduction would fail the requirement, on the `before` side.
+
+- Repeat `--require-event ID` for distinct case-sensitive tokens (at most 10,000, subject to the operating system’s command-line limit). All must occur in both inputs. Invalid or duplicate requirements are usage errors.
+- For each file, validate the graph first, then check the IDs. Stop on the first failing side, baseline first. When several IDs are absent, report the ASCII-smallest missing ID at `$.events`. When the check passes, the report is identical to an ordinary comparison.
+- Choose the IDs independently of the traces. A missing record cannot tell you whether execution or capture stopped. A present ID proves neither success nor complete coverage. For example, requiring only `receipt` cannot detect an omitted parallel branch if both collectors also dropped its edges.
+
 ## Install offline
 
 The module command above needs only Python. To build a wheel, use a build environment that already has pip, setuptools >=58 and wheel. The following Unix commands use no index. The wheel can also be copied to a separate machine with Python and pip.
@@ -38,7 +53,7 @@ The module command above needs only Python. To build a wheel, use a build enviro
 ```sh
 python3 -m pip --isolated --disable-pip-version-check wheel --no-deps --no-index --no-build-isolation -w dist .
 python3 -m venv .venv
-.venv/bin/python -m pip --isolated --disable-pip-version-check install --no-index --no-deps dist/causal_trace_diff-0.1.1-py3-none-any.whl
+.venv/bin/python -m pip --isolated --disable-pip-version-check install --no-index --no-deps dist/causal_trace_diff-0.2.0-py3-none-any.whl
 .venv/bin/causal-trace-diff --version
 .venv/bin/causal-trace-diff examples/before.json examples/reordered.json
 ```
@@ -68,13 +83,13 @@ Each regular file is limited to 4 MiB (4,194,304 bytes), 10,000 events, 50,000 e
 
 ## Report contract
 
-`causal-trace-diff BEFORE AFTER [--json]` compares event maps. Event order, property order and parent order are ignored. A redundant direct edge still counts as an edit even if reachability is unchanged. Output lists use ASCII lexicographic ID order, independent of traversal order.
+`causal-trace-diff BEFORE AFTER [--json] [--require-event ID]...` compares event maps. Event order, property order and parent order are ignored. A redundant direct edge still counts as an edit even if reachability is unchanged. Output lists use ASCII lexicographic ID order, independent of traversal order.
 
 | Exit | Standard output | Standard error |
 | --- | --- | --- |
 | 0 | Equal recorded fields and edges | Empty |
 | 1 | At least one direct difference | Empty |
-| 2 | Empty | Invalid input or usage |
+| 2 | Empty | Invalid input, missing required event or usage error |
 
 `--json` produces one `causal-trace-diff/v1` object with `different`, `shared_ids`, `added`, `removed`, `modified`, `before`, `after` and `warnings`. The first two change lists contain IDs. Each modified record includes an `id` and only the changed `fields`. Scalar edits have `before` and `after` values with JSON null for absence. Parent edits list `added` and `removed` IDs. Invalid files produce `{"error":{"side":"after","code":"cycle","path":"$","message":"..."}}` on stderr. Usage errors always use argparse text.
 
