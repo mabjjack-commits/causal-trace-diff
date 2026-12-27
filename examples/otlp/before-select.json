@@ -1,0 +1,13 @@
+{
+  "traceId": "afafafafafafafafafafafafafafafaf",
+  "fields": [
+    "kind",
+    "status"
+  ],
+  "aliases": {
+    "ababababababab01": "step-1",
+    "ababababababab02": "step-2",
+    "ababababababab03": "step-3",
+    "ababababababab04": "step-4"
+  }
+}

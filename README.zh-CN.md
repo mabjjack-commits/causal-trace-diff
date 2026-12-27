@@ -8,7 +8,7 @@
 
 ## 在源码目录试用
 
-**0.2.0** 新增可选的事件存在性检查。原有对比的退出码和 `causal-trace-diff/v1` 报告格式保持不变。请在仓库根目录或解压后的源码目录运行示例。wheel 只安装命令。
+**0.2.1** 新增离线 OTLP/JSON 示例，保留可选的事件存在性检查。原有对比的退出码和 `causal-trace-diff/v1` 报告格式保持不变。请在仓库根目录或解压后的源码目录运行示例。wheel 只安装命令。
 
 ```sh
 python3 -Bm causal_trace_diff examples/before.json examples/reordered.json
@@ -30,6 +30,10 @@ After (7 events)
 ## 同样返回 OK，库存却转移了两次
 
 [库存重试案例](examples/stateful/README.zh-CN.md)中，相同调用 ID 都返回 `OK`。沿用同一幂等键只提交一次，换键后却提交了两次。可直接离线比较随附的图，再按需重放固定版本的 Stateful Agent Lab 场景，观察缓存、独立读取和缺边对分析的影响。单独对比图无需下载其他仓库。
+
+## 比较两份 OTLP/JSON 导出
+
+[合成 span 示例](examples/otlp/README.zh-CN.md)为两次运行分别提供显式别名映射。只按记录的父节点 ID 建边，缺少父节点或包含无法表示的链接时拒绝转换。若要求两侧都记录存储步骤，比较转换后的文件时加上 `--require-event step-4`。映射需要独立核实，父节点变化本身无法解释故障原因。
 
 ## 两份轨迹都漏掉同一步怎么办
 
@@ -53,7 +57,7 @@ python3 -Bm causal_trace_diff examples/stateful/full.json examples/stateful/focu
 ```sh
 python3 -m pip --isolated --disable-pip-version-check wheel --no-deps --no-index --no-build-isolation -w dist .
 python3 -m venv .venv
-.venv/bin/python -m pip --isolated --disable-pip-version-check install --no-index --no-deps dist/causal_trace_diff-0.2.0-py3-none-any.whl
+.venv/bin/python -m pip --isolated --disable-pip-version-check install --no-index --no-deps dist/causal_trace_diff-0.2.1-py3-none-any.whl
 .venv/bin/causal-trace-diff --version
 .venv/bin/causal-trace-diff examples/before.json examples/reordered.json
 ```

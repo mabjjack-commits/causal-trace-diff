@@ -1,0 +1,87 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "demo.paint"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "synthetic.paint"
+          },
+          "spans": [
+            {
+              "traceId": "afafafafafafafafafafafafafafafaf",
+              "spanId": "ababababababab02",
+              "name": "mix",
+              "kind": 1,
+              "startTimeUnixNano": "1700000000000000200",
+              "endTimeUnixNano": "1700000000000009800",
+              "status": {
+                "code": 1
+              },
+              "parentSpanId": "ababababababab01",
+              "attributes": [
+                {
+                  "key": "swatch",
+                  "value": {
+                    "stringValue": "合成蓝"
+                  }
+                }
+              ]
+            },
+            {
+              "traceId": "afafafafafafafafafafafafafafafaf",
+              "spanId": "ababababababab01",
+              "name": "画布",
+              "kind": 2,
+              "startTimeUnixNano": "1700000000000000100",
+              "endTimeUnixNano": "1700000000000009900",
+              "status": {
+                "code": 1
+              }
+            }
+          ]
+        },
+        {
+          "scope": {
+            "name": "synthetic.paint"
+          },
+          "spans": [
+            {
+              "traceId": "afafafafafafafafafafafafafafafaf",
+              "spanId": "ababababababab03",
+              "name": "render",
+              "kind": 1,
+              "startTimeUnixNano": "1700000000000000300",
+              "endTimeUnixNano": "1700000000000009700",
+              "status": {
+                "code": 1
+              },
+              "parentSpanId": "ababababababab02"
+            },
+            {
+              "traceId": "afafafafafafafafafafafafafafafaf",
+              "spanId": "ababababababab04",
+              "name": "store",
+              "kind": 3,
+              "startTimeUnixNano": "1700000000000000400",
+              "endTimeUnixNano": "1700000000000009600",
+              "status": {
+                "code": 1
+              },
+              "parentSpanId": "ababababababab03"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

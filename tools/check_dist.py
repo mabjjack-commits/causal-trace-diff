@@ -20,6 +20,10 @@ REQUIRED = {
     *("tests/test_" + name + ".py" for name in ("cli", "graphs", "stateful", "validation", "distribution")),
     *("examples/" + name + ".json" for name in (
         "before", "after", "cycle", "reordered", "reversed-before", "reversed-after")),
+    "tests/test_otlp.py",
+    *("examples/otlp/" + name for name in (
+        "README.md", "README.zh-CN.md", "project.py", "before.json", "after.json",
+        "before-select.json", "after-select.json")),
     *("examples/stateful/" + name for name in (
         "README.md", "README.zh-CN.md", "replay.py", "stock_bridge.py",
         "control.json", "changed.json", "full.json", "focus.json")),

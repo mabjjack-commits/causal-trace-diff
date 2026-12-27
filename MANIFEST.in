@@ -12,3 +12,7 @@ include examples/stateful/replay.py examples/stateful/stock_bridge.py
 include tests/test_cli.py tests/test_graphs.py tests/test_validation.py
 include tests/test_stateful.py tests/test_distribution.py
 include tools/check_dist.py tools/build-requirements.txt
+include examples/otlp/README.md examples/otlp/README.zh-CN.md examples/otlp/project.py
+include examples/otlp/before.json examples/otlp/after.json
+include examples/otlp/before-select.json examples/otlp/after-select.json
+include tests/test_otlp.py
